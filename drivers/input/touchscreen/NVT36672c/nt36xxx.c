@@ -1245,7 +1245,6 @@ void nvt_esd_check_enable(uint8_t enable)
 	esd_check = enable;
 }
 
-extern struct mtk_drm_esd_ctx *g_esd_ctx;
 static void nvt_esd_check_func(struct work_struct *work)
 {
 	unsigned int timer = jiffies_to_msecs(jiffies - irq_timer);
@@ -1269,13 +1268,9 @@ static void nvt_esd_check_func(struct work_struct *work)
 			/* update esd_retry counter */
 			esd_retry++;
 		} else {
-			NVT_ERR("esd_retry = %d, g_trigger_disp_esd_recovery true\n", esd_retry);
-			if (g_esd_ctx && g_esd_ctx->panel_init) {
-				atomic_set(&g_esd_ctx->ext_te_event, 1);
-				wake_up_interruptible(&g_esd_ctx->ext_te_wq);
-				nvt_esd_check_enable(false);
-				esd_retry = 0;
-			}
+			NVT_ERR("esd_retry = %d, disable esd check\n", esd_retry);
+			nvt_esd_check_enable(false);
+			esd_retry = 0;
 		}
 	}
 
