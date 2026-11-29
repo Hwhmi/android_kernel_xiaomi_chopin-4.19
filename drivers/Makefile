@@ -193,3 +193,6 @@ obj-$(CONFIG_GNSS)		+= gnss/
 obj-$(CONFIG_INTERCONNECT)     += interconnect/
 obj-$(CONFIG_SWITCH)		+= switch/
 
+
+# Unresolved-symbol stubs for dropped MIUI vendor code
+obj-y				+= chopin-link-stub.o
