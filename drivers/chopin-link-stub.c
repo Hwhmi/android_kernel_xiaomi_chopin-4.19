@@ -55,3 +55,34 @@ int __weak get_lockdown_info_for_nvt(unsigned char *p_lockdown_info)
 		p_lockdown_info[0] = 0;
 	return 0;
 }
+
+/* ---- batch 2: MDPM / PBM / RC symbols ---- */
+
+/* PBM: register_dlpt_notify(&kicker_pbm_by_dlpt, DLPT_PRIO_PBM) */
+int __weak register_dlpt_notify(void (*dlpt_callback)(unsigned int), int i)
+{
+	return 0;
+}
+
+/* MDPM platform functions (mt6893 platform file not built) */
+void __weak init_md1_section_level(u32 *share_mem) { }
+void __weak init_version_check(u32 *share_mem) { }
+unsigned int __weak get_md1_status_reg(void) { return 0; }
+unsigned int __weak get_md1_scenario_by_shm(u32 *share_mem) { return 0; }
+int __weak get_md1_scenario_power(unsigned int scenario, int power_type, void *status)
+{
+	return 0;
+}
+int __weak get_md1_tx_power(int scenario, u32 *share_mem, int power_type, void *status)
+{
+	return 0;
+}
+
+/* IR transmitter: devm_rc_allocate_device (partner of register) */
+struct rc_dev;
+struct device;
+enum rc_driver_type;
+struct rc_dev *__weak devm_rc_allocate_device(struct device *dev, enum rc_driver_type type)
+{
+	return NULL;
+}
