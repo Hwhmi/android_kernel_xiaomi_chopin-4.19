@@ -2123,7 +2123,7 @@ int ut_rpmb_req_set_key(struct mmc_card *card, struct s_rpmb *param)
 EXPORT_SYMBOL(ut_rpmb_req_set_key);
 
 
-#ifdef CONFIG_MTK_UFS_SUPPORT
+#ifdef CONFIG_SCSI_UFS_MEDIATEK
 int ut_rpmb_req_set_key_ufs(u8 *frame)
 {
     struct rpmb_data data;
@@ -2156,7 +2156,7 @@ int ut_rpmb_req_set_key_ufs(u8 *frame)
     return ret;
 }
 EXPORT_SYMBOL(ut_rpmb_req_set_key_ufs);
-#endif /* CONFIG_MTK_UFS_SUPPORT */
+#endif /* CONFIG_SCSI_UFS_MEDIATEK */
 
 #endif /* CONFIG_MICROTRUST_TEE_SUPPORT */
 
