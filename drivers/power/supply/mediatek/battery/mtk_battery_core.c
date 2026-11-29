@@ -2785,24 +2785,10 @@ void fg_drv_update_hw_status(void)
 	int fg_current_iavg;
 	bool valid = false;
 	static unsigned int cnt;
-	/*C3T code for HQ-242438 by gengyifei at 2022/11/11 start*/
-	signed int gain_error = 0, gain_add = 0;
-	int ret = 0;
-	/*C3T code for HQ-242438 by gengyifei at 2022/11/11 end*/
 	ktime_t ktime = ktime_set(60, 0);
 
 	bm_debug("[%s]=>\n", __func__);
 
-	/*C3T code for HQ-242438 by gengyifei at 2022/11/11 start*/
-	ret = pmic_read_interface((MT6358_FGADC_ANA_ELR0), (&gain_error),
-				  (PMIC_RG_FGADC_GAINERROR_CAL_MASK),
-				  (PMIC_RG_FGADC_GAINERROR_CAL_SHIFT));
-
-	ret = pmic_read_interface((MT6358_FGADC_GAIN_CON0), (&gain_add),
-				  (PMIC_FG_GAIN_MASK), (PMIC_FG_GAIN_SHIFT));
-
-	bm_debug("[%s]type: 0x%x 0x%x!\n", __func__, gain_error, gain_add);
-	/*C3T code for HQ-242438 by gengyifei at 2022/11/11 end*/
 
 	if (gauge_get_hw_version() >= GAUGE_HW_V1000 &&
 	gauge_get_hw_version() < GAUGE_HW_V2000)
