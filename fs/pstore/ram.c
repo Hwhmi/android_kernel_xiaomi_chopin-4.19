@@ -35,6 +35,7 @@
 #include <linux/pstore_ram.h>
 #include <linux/of.h>
 #include <linux/of_address.h>
+#include <linux/of_reserved_mem.h>
 
 #define RAMOOPS_KERNMSG_HDR "===="
 #define MIN_MEM_SIZE 4096UL
@@ -730,6 +731,7 @@ static int ramoops_probe(struct platform_device *pdev)
 	struct ramoops_platform_data pdata_local;
 	struct ramoops_context *cxt = &oops_cxt;
 	size_t dump_mem_sz;
+	size_t bconsole_size = 0;
 	phys_addr_t paddr;
 	int err = -EINVAL;
 
@@ -786,10 +788,23 @@ static int ramoops_probe(struct platform_device *pdev)
 	cxt->flags = pdata->flags;
 	cxt->ecc_info = pdata->ecc_info;
 
+	/* Stock MIUI has a second console between console and ftrace. */
+	if (IS_ENABLED(CONFIG_PSTORE_CHOPIN_MIUI) &&
+	    cxt->phys_addr == 0x48090000 && cxt->size == 0xe0000) {
+		if (cxt->record_size != 0x1000 || cxt->console_size != 0x40000 ||
+		    cxt->ftrace_size != 0x1000 || cxt->pmsg_size != 0x10000 ||
+		    cxt->ecc_info.ecc_size) {
+			dev_err(dev, "chopin stock pstore layout parameters do not match\n");
+			err = -EINVAL;
+			goto fail_out;
+		}
+		bconsole_size = cxt->console_size;
+	}
+
 	paddr = cxt->phys_addr;
 
-	dump_mem_sz = cxt->size - cxt->console_size - cxt->ftrace_size
-			- cxt->pmsg_size;
+	dump_mem_sz = cxt->size - cxt->console_size - bconsole_size
+			- cxt->ftrace_size - cxt->pmsg_size;
 	err = ramoops_init_przs("dump", dev, cxt, &cxt->dprzs, &paddr,
 				dump_mem_sz, cxt->record_size,
 				&cxt->max_dump_cnt, 0, 0);
@@ -800,6 +815,9 @@ static int ramoops_probe(struct platform_device *pdev)
 			       cxt->console_size, 0);
 	if (err)
 		goto fail_init_cprz;
+
+	/* Keep stock console/pmsg offsets without implementing AEE bconsole. */
+	paddr += bconsole_size;
 
 	cxt->max_ftrace_cnt = (cxt->flags & RAMOOPS_FLAG_FTRACE_PER_CPU)
 				? nr_cpu_ids
@@ -867,6 +885,10 @@ static int ramoops_probe(struct platform_device *pdev)
 	ramoops_pmsg_size = pdata->pmsg_size;
 	ramoops_ftrace_size = pdata->ftrace_size;
 
+	if (IS_ENABLED(CONFIG_PSTORE_CHOPIN_MIUI))
+		pr_info("chopin-miui419-r3: persistent console active; console=0x%zx pmsg=0x%zx bconsole-gap=0x%zx\n",
+			cxt->console_size, cxt->pmsg_size, bconsole_size);
+
 	pr_info("attached 0x%lx@0x%llx, ecc: %d/%d\n",
 		cxt->size, (unsigned long long)cxt->phys_addr,
 		cxt->ecc_info.ecc_size, cxt->ecc_info.block_size);
@@ -926,6 +948,36 @@ static inline void ramoops_unregister_dummy(void)
 	dummy_data = NULL;
 }
 
+#ifdef CONFIG_PSTORE_CHOPIN_MIUI
+static void __init ramoops_chopin_defaults(void)
+{
+	struct device_node *node;
+	struct reserved_mem *rmem;
+
+	/* Use only the stock LK reservation; never claim unreserved RAM. */
+	if (mem_size)
+		return;
+
+	for_each_compatible_node(node, NULL, "mediatek,pstore") {
+		rmem = of_reserved_mem_lookup(node);
+		if (!rmem || rmem->base != 0x48090000 ||
+		    rmem->size != 0xe0000)
+			continue;
+
+		mem_address = rmem->base;
+		mem_size = rmem->size;
+		ramoops_console_size = 0x40000;
+		ramoops_pmsg_size = 0x10000;
+		pr_info("chopin-miui419: using stock LK pstore reservation\n");
+		of_node_put(node);
+		return;
+	}
+	pr_warn("chopin-miui419: no stock pstore reservation; fallback disabled\n");
+}
+#else
+static inline void ramoops_chopin_defaults(void) { }
+#endif
+
 static void __init ramoops_register_dummy(void)
 {
 	/*
@@ -974,6 +1026,7 @@ static int __init ramoops_init(void)
 {
 	int ret;
 
+	ramoops_chopin_defaults();
 	ramoops_register_dummy();
 	ret = platform_driver_register(&ramoops_driver);
 	if (ret != 0)

@@ -154,3 +154,11 @@ config PSTORE_RAM
 	  "ramoops.ko".
 
 	  For more information, see Documentation/admin-guide/ramoops.rst.
+
+config PSTORE_CHOPIN_MIUI
+	bool "Chopin MIUI stock LK ramoops fallback"
+	depends on PSTORE_RAM=y && OF_RESERVED_MEM
+	help
+	  If LK omits ramoops memory parameters, use its existing chopin
+	  mediatek,pstore reservation at 0x48090000 (0xe0000 bytes).
+	  No RAM is used unless the exact reservation exists in the live DT.

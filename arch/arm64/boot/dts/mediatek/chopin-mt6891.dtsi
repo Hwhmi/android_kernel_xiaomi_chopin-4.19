@@ -1,0 +1,5 @@
+/* Minimal chopin-mt6891.dtsi placeholder.
+ * The real panel/touch HW config is applied by LK from the stock
+ * dtbo partition. This overlay only needs to compile chopin.dtbo
+ * (gamekey disable root overlay), matching the r6 source layout.
+ */

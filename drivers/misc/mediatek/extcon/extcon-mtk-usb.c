@@ -21,7 +21,6 @@
 #include <linux/workqueue.h>
 
 #include "extcon-mtk-usb.h"
-#include "mtk_charger_intf.h"
 
 #ifdef CONFIG_TCPC_CLASS
 #include "tcpm.h"
@@ -139,20 +138,9 @@ static int mtk_usb_extcon_psy_notifier(struct notifier_block *nb,
 	struct mtk_extcon_info *extcon = container_of(nb,
 					struct mtk_extcon_info, psy_nb);
 	union power_supply_propval pval;
-	//union power_supply_propval ival;
-	//union power_supply_propval tval;
-	enum charger_type chg_type; 
+	union power_supply_propval ival;
+	union power_supply_propval tval;
 	int ret;
-	/* C3T code for HQ-249792 by tongjiacheng at 2022/09/29 start*/
-	int id;
-
-	id = extcon->id_gpiod ?
-		gpiod_get_value_cansleep(extcon->id_gpiod) : 1;
-	if (!id) {
-		pr_err("%s: in host mode, return\n", __func__);
-		return -1;
-	}
-	/* C3T code for HQ-249792 by tongjiacheng at 2022/09/29 end*/
 
 	if (event != PSY_EVENT_PROP_CHANGED || psy != extcon->usb_psy)
 		return NOTIFY_DONE;
@@ -164,16 +152,15 @@ static int mtk_usb_extcon_psy_notifier(struct notifier_block *nb,
 		return NOTIFY_DONE;
 	}
 
-	chg_type = mt_get_charger_type();
-	/*ret = power_supply_get_property(psy,
+	ret = power_supply_get_property(psy,
 				POWER_SUPPLY_PROP_AUTHENTIC, &ival);
 	if (ret < 0) {
 		dev_info(extcon->dev, "failed to get authentic prop\n");
 		ival.intval = 0;
-	}*/
+	}
 
-	/*ret = power_supply_get_property(psy,
-				POWER_SUPPLY_PROP_USB_TYPE, &tval);
+	ret = power_supply_get_property(psy,
+				POWER_SUPPLY_PROP_TYPE, &tval);
 	if (ret < 0) {
 		dev_info(extcon->dev, "failed to get usb type\n");
 		return NOTIFY_DONE;
@@ -184,15 +171,15 @@ static int mtk_usb_extcon_psy_notifier(struct notifier_block *nb,
 
 	if (ival.intval)
 		return NOTIFY_DONE;
-*/
+
 #ifdef CONFIG_TCPC_CLASS
 	if (extcon->c_role == DUAL_PROP_DR_NONE && pval.intval &&
 			(tval.intval == POWER_SUPPLY_TYPE_USB ||
 			tval.intval == POWER_SUPPLY_TYPE_USB_CDP))
 		mtk_usb_extcon_set_role(extcon, DUAL_PROP_DR_DEVICE);
 #else
-	if (pval.intval && (chg_type == STANDARD_HOST ||
-			chg_type == CHARGING_HOST))
+	if (pval.intval && (tval.intval == POWER_SUPPLY_TYPE_USB ||
+			tval.intval == POWER_SUPPLY_TYPE_USB_CDP))
 		mtk_usb_extcon_set_role(extcon, DUAL_PROP_DR_DEVICE);
 	else
 		mtk_usb_extcon_set_role(extcon, DUAL_PROP_DR_NONE);
@@ -205,12 +192,10 @@ static int mtk_usb_extcon_psy_init(struct mtk_extcon_info *extcon)
 	int ret = 0;
 	struct device *dev = extcon->dev;
 	union power_supply_propval pval;
-	//union power_supply_propval ival;
-	//union power_supply_propval tval;
-	enum charger_type chg_type; 
+	union power_supply_propval ival;
+	union power_supply_propval tval;
 
-	//extcon->usb_psy = devm_power_supply_get_by_phandle(dev, "charger");
-	extcon->usb_psy = power_supply_get_by_name("charger");
+	extcon->usb_psy = devm_power_supply_get_by_phandle(dev, "charger");
 	if (IS_ERR_OR_NULL(extcon->usb_psy)) {
 		dev_err(dev, "fail to get usb_psy\n");
 		extcon->usb_psy = NULL;
@@ -230,16 +215,15 @@ static int mtk_usb_extcon_psy_init(struct mtk_extcon_info *extcon)
 		dev_info(extcon->dev, "failed to get online prop\n");
 		return 0;
 	}
-	dev_err(extcon->dev, "onlie = %d\n", pval.intval);
-	
-/*	ret = power_supply_get_property(extcon->usb_psy,
+
+	ret = power_supply_get_property(extcon->usb_psy,
 				POWER_SUPPLY_PROP_AUTHENTIC, &ival);
 	if (ret < 0) {
 		dev_info(extcon->dev, "failed to get authentic prop\n");
 		ival.intval = 0;
 	}
-*/
-/*	ret = power_supply_get_property(extcon->usb_psy,
+
+	ret = power_supply_get_property(extcon->usb_psy,
 				POWER_SUPPLY_PROP_USB_TYPE, &tval);
 	if (ret < 0) {
 		dev_info(extcon->dev, "failed to get usb type\n");
@@ -251,10 +235,9 @@ static int mtk_usb_extcon_psy_init(struct mtk_extcon_info *extcon)
 
 	if (ival.intval)
 		return 0;
-*/
-	chg_type = mt_get_charger_type();
-	if (pval.intval && (chg_type == STANDARD_HOST ||
-			chg_type == CHARGING_HOST))
+
+	if (pval.intval && (tval.intval == POWER_SUPPLY_USB_TYPE_SDP ||
+			tval.intval == POWER_SUPPLY_USB_TYPE_CDP))
 		mtk_usb_extcon_set_role(extcon, DUAL_PROP_DR_DEVICE);
 
 	return 0;
@@ -263,11 +246,8 @@ static int mtk_usb_extcon_psy_init(struct mtk_extcon_info *extcon)
 #if defined ADAPT_CHARGER_V1
 #include <mt-plat/v1/charger_class.h>
 static struct charger_device *primary_charger;
-/*C3T code for HQ-223303 by gengyifei at 2022/7/25 start*/
-int usb_otg;
-/*C3T code for HQ-223303 by gengyifei at 2022/7/25 end*/
+
 static int mtk_usb_extcon_set_vbus_v1(bool is_on) {
-	
 	if (!primary_charger) {
 		primary_charger = get_charger_by_name("primary_chg");
 		if (!primary_charger) {
@@ -279,10 +259,8 @@ static int mtk_usb_extcon_set_vbus_v1(bool is_on) {
 	pr_info("%s: is_on=%d\n", __func__, is_on);
 	if (is_on) {
 		charger_dev_enable_otg(primary_charger, true);
-	/* C3T code for HQ-239245 by tongjiacheng at 2022/09/08 start*/
 		charger_dev_set_boost_current_limit(primary_charger,
-			1200000);
-	/* C3T code for HQ-239245 by tongjiacheng at 2022/09/08 end*/
+			1800000);
 		#if 0
 		{// # workaround
 			charger_dev_kick_wdt(primary_charger);
@@ -300,19 +278,12 @@ static int mtk_usb_extcon_set_vbus_v1(bool is_on) {
 	if (is_on) {
 		charger_dev_enable_otg(primary_charger, true);
 		charger_dev_set_boost_current_limit(primary_charger,
-			500000);
+			1800000);
 	} else {
 		charger_dev_enable_otg(primary_charger, false);
 	}
 #endif
-/*C3T code for HQ-223303 by gengyifei at 2022/7/25 start*/
-	if (is_on)
-		usb_otg = 1;
-	else
-		usb_otg = 0;
-/*C3T code for HQ-223303 by gengyifei at 2022/7/25 end*/
-
-	return 0;
+		return 0;
 }
 #endif //ADAPT_CHARGER_V1
 
@@ -548,10 +519,11 @@ static int mtk_usb_extcon_id_pin_init(struct mtk_extcon_info *extcon)
 	// get id pin value when boot on
 	id = extcon->id_gpiod ?	gpiod_get_value_cansleep(extcon->id_gpiod) : 1;
 	dev_info(extcon->dev, "id value : %d\n", id);
-	if (!id)
-        /* C3T code for HQ-239168 by tongjiacheng at 2022/09/09 start */
-		queue_delayed_work(system_power_efficient_wq, &extcon->wq_detcable, msecs_to_jiffies(5000));
-       /* C3T code for HQ-239168 by tongjiacheng at 2022/09/09 end */
+	if (!id) {
+		mtk_usb_extcon_set_vbus(extcon, true);
+		mtk_usb_extcon_set_role(extcon, DUAL_PROP_DR_HOST);
+	}
+
 	return 0;
 }
 
@@ -597,6 +569,18 @@ EXPORT_SYMBOL_GPL(mt_usb_disconnect_v1);
 	extern bool mtk_mt_pmic_get_vcdt(void);
 #endif
 
+static void mtk_usb_extcon_connection_remove(void *data)
+{
+	struct mtk_extcon_info *extcon = data;
+
+	device_connection_remove(&extcon->dev_conn);
+}
+
+static void mtk_usb_extcon_role_put(void *data)
+{
+	usb_role_switch_put(data);
+}
+
 static int mtk_usb_extcon_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
@@ -635,22 +619,35 @@ static int mtk_usb_extcon_probe(struct platform_device *pdev)
 	}
 
 	conn_pdev = of_find_device_by_node(conn_np);
+	of_node_put(conn_np);
 	if (!conn_pdev) {
 		dev_info(dev, "failed to get dev-conn pdev\n");
 		return -EINVAL;
 	}
 
-	extcon->dev_conn.endpoint[0] = kasprintf(GFP_KERNEL,
+	extcon->dev_conn.endpoint[0] = devm_kasprintf(dev, GFP_KERNEL,
 				"%s-role-switch", dev_name(&conn_pdev->dev));
+	put_device(&conn_pdev->dev);
+	if (!extcon->dev_conn.endpoint[0])
+		return -ENOMEM;
 	extcon->dev_conn.endpoint[1] = dev_name(extcon->dev);
 	extcon->dev_conn.id = "usb-role-switch";
 	device_connection_add(&extcon->dev_conn);
+	/* Remove the global list entry before devm frees it on probe failure. */
+	ret = devm_add_action_or_reset(dev, mtk_usb_extcon_connection_remove,
+				      extcon);
+	if (ret)
+		return ret;
 
 	extcon->role_sw = usb_role_switch_get(extcon->dev);
 	if (IS_ERR(extcon->role_sw)) {
 		dev_err(dev, "failed to get usb role\n");
 		return PTR_ERR(extcon->role_sw);
 	}
+	ret = devm_add_action_or_reset(dev, mtk_usb_extcon_role_put,
+				      extcon->role_sw);
+	if (ret)
+		return ret;
 
 	/* vbus */
 	extcon->vbus = devm_regulator_get(dev, "vbus");
@@ -723,11 +720,6 @@ static int mtk_usb_extcon_probe(struct platform_device *pdev)
 
 static int mtk_usb_extcon_remove(struct platform_device *pdev)
 {
-	struct mtk_extcon_info *extcon = platform_get_drvdata(pdev);
-
-	if (extcon->dev_conn.id)
-		device_connection_remove(&extcon->dev_conn);
-
 	return 0;
 }
 
@@ -761,9 +753,7 @@ static int __init mtk_usb_extcon_init(void)
 {
 	return platform_driver_register(&mtk_usb_extcon_driver);
 }
-/*C3T code for HQ-228593 by tongjiacheng at 2022/08/04 start*/
-late_initcall_sync(mtk_usb_extcon_init);
-/*C3T code for HQ-228593 by tongjiacheng at 2022/08/04 end*/
+late_initcall(mtk_usb_extcon_init);
 
 static void __exit mtk_usb_extcon_exit(void)
 {
