@@ -81,8 +81,14 @@ int __weak get_md1_tx_power(int scenario, u32 *share_mem, int power_type, void *
 /* IR transmitter: devm_rc_allocate_device (partner of register) */
 struct rc_dev;
 struct device;
-enum rc_driver_type;
-struct rc_dev *__weak devm_rc_allocate_device(struct device *dev, enum rc_driver_type type)
+/* enum rc_driver_type cannot be forward-declared by value in C: the compiler
+ * has no idea of its underlying width and reports "incomplete type".  The
+ * real prototype (drivers/media/rc/rc-main.c) takes enum rc_driver_type, but
+ * including <media/rc-core.h> would drag the whole RC stack into this unit.
+ * On the ABI an enum is passed as an int and the linker resolves purely by
+ * symbol name, so declare the stub parameter as int instead.
+ */
+struct rc_dev *__weak devm_rc_allocate_device(struct device *dev, int type)
 {
 	return NULL;
 }
