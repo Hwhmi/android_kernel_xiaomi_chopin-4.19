@@ -1994,10 +1994,9 @@ static int ufs_mtk_probe(struct platform_device *pdev)
 	int boot_type;
 	struct device *dev = &pdev->dev;
 
-	/* Add get_boot_type check and return ENODEV if not ufs boot */
+	/* CHOPIN: pure-UFS board - always probe UFS, ignore atag,boot boot_type. */
 	boot_type = ufs_mtk_get_boot_type();
-	if (boot_type != BOOTDEV_UFS)
-		return -ENODEV;
+	pr_notice("[ufs] boot_type=%d (forced UFS)\n", boot_type);
 
 	/* perform generic probe */
 	err = ufshcd_pltfrm_init(pdev, &ufs_hba_mtk_vops);
@@ -2011,14 +2010,12 @@ static int ufs_mtk_probe(struct platform_device *pdev)
 	 * /dev/block/platform/bootdevice and by-name paths used
 	 * by init (e.g. cust partition) resolve without timeout.
 	 */
-	if (!err) {
-		/* fix uaf issue: backup pdev->name, device_rename frees it */
-		pdev->name = kstrdup(pdev->name, GFP_KERNEL);
-		if (!device_rename(dev, "bootdevice"))
-			pr_notice("[ufs] device renamed to bootdevice.\n");
-		else
-			pr_notice("[ufs] error: device renamed failed.\n");
-	}
+	/* fix uaf issue: backup pdev->name, device_rename frees it */
+	pdev->name = kstrdup(pdev->name, GFP_KERNEL);
+	if (!device_rename(dev, "bootdevice"))
+		pr_notice("[ufs] device renamed to bootdevice.\n");
+	else
+		pr_notice("[ufs] error: device renamed failed.\n");
 
 	return err;
 }
