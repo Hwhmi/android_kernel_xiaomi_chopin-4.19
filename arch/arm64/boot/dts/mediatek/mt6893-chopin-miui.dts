@@ -23,3 +23,7 @@
 	bootargs = "console=ttyS0,921600n1 root=/dev/ram swiotlb=noforce firmware_class.path=/vendor/firmware loglevel=8 ignore_loglevel initcall_debug of_devlink=0";
 };
 
+/* The physical gaming shoulder keys belong to ares. */
+&gamekey {
+	status = "disabled";
+};
