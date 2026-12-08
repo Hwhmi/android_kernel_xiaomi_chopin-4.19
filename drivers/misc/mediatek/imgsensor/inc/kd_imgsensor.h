@@ -380,6 +380,26 @@
 #define GC02M1B_SENSOR_ID                       0x02e0
 #define GC02M1SUNNY_SENSOR_ID                   0x02e0
 
+/* de850ff camera config: add missing SENSOR_ID and DRVNAME macros */
+#define GC02M1SUNNY_SENSOR_ID                 0x02e0
+#define IMX355SUNNY_SENSOR_ID                 0x0355
+#define AGATEIMX355_SENSOR_ID                 0x0355
+#define AGATEOV16A1Q_SENSOR_ID                0x1641
+#define OV16A1QOFILM_SENSOR_ID                0x1641
+#define AGATEOV64B40_SENSOR_ID                0x6442
+#define OV64B40SUNNY_SENSOR_ID                0x6442
+#define AGATES5K5E9_SENSOR_ID                 0x559B
+#define AGATES5KHM2_SENSOR_ID                 0x1ad2
+#define SENSOR_DRVNAME_GC02M1SUNNY_MIPI_RAW       "gc02m1sunny_mipi_raw"
+#define SENSOR_DRVNAME_IMX355SUNNY_MIPI_RAW       "imx355sunny_mipi_raw"
+#define SENSOR_DRVNAME_AGATEIMX355_MIPI_RAW       "agateimx355_mipi_raw"
+#define SENSOR_DRVNAME_AGATEOV16A1Q_MIPI_RAW      "agateov16a1q_mipi_raw"
+#define SENSOR_DRVNAME_OV16A1QOFILM_MIPI_RAW      "ov16a1qofilm_mipi_raw"
+#define SENSOR_DRVNAME_AGATEOV64B40_MIPI_RAW      "agateov64b40_mipi_raw"
+#define SENSOR_DRVNAME_OV64B40SUNNY_MIPI_RAW      "ov64b40sunny_mipi_raw"
+#define SENSOR_DRVNAME_AGATES5K5E9_MIPI_RAW       "agates5k5e9_mipi_raw"
+#define SENSOR_DRVNAME_AGATES5KHM2_MIPI_RAW       "agates5khm2_mipi_raw"
+
 
 /* code at 2022/07/21 start */
 #define S5KJNS_ACC_MAIN_SENSOR_ID               0x38ee
